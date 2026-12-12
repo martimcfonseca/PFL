@@ -28,6 +28,7 @@ toy('Xylophone',28).
 toy('Water gun',30).
 toy('Dart board',12).
 
+:- dynamic santa_list/2.
 % santa_list(Month,[Child-NiceOrNaughty])
 santa_list(january,[asdrubal-nice,bruno-naughty,clara-nice,daniel-naughty,elsa-nice,frank-naughty,sofia-nice]).
 santa_list(february,[asdrubal-nice,bruno-nice,clara-nice,daniel-naughty,elsa-nice,frank-nice,sofia-nice]).
@@ -121,17 +122,17 @@ most_expensive_toy(Toy):-
 % A | the cut is red, since the last predicate will never be executed
 % C? | predY will fail if the lists have different length, I am not sure if this is what "works with lists of any length" means
 
-commontoys(Child1,Child2,Toys):-
-    child(Child1,T1,),
+common_toys(Child1,Child2,Toys):-
+    child(Child1,T1,_),
     child(Child2,T2,_),
     common_toys_acc(T1,T2,[],Toys).
 
-common_toysacc([],,Acc,Acc).
+common_toys_acc([],_,Acc,Acc).
 common_toys_acc([H|T],List2,Acc,Toys):-
     member(H,List2),
     common_toys_acc(T,List2,[H|Acc],Toys).
 common_toys_acc([H|T],List2,Acc,Toys):-
-    +member(H,List2),
+    \+member(H,List2),
     common_toys_acc(T,List2,Acc,Toys).
 
 % DAY 7 | Implement was_naughty_twice(+Child), which succeeds if Child was naughty in at least two different months.
@@ -143,10 +144,98 @@ was_naughty_twice(Child):-
     was_naughty_twice_rec(Child,[],0),
     !.
 
-was_naughty_twicerec(,_,2).
+was_naughty_twice_rec(_,_,2).
 was_naughty_twice_rec(Child,Months,Acc):-
     santa_list(M,L),
-    +member(M,Months),
+    \+member(M,Months),
     member(Child-naughty,L),
     Acc1 is Acc+1,
     was_naughty_twice_rec(Child,[M|Months],Acc1).
+
+% DAY 8 | Implement wants_more(?Child,?Toy1,?Toy2), which succeeds if Child wants Toy1 more than Toy2 for Christmas (i.e. Toy1 comes before Toy2 in Child's wishlist).
+% You cannot define recursive predicates in this exercise! Try using append/3!
+
+%B
+
+wants_more(Child,Toy1,Toy2):-
+    child(Child,List,_),
+    append(_,[Toy1|Rest],List),
+    append(_,[Toy2|_],Rest).
+
+% DAY 9 | Implement second_most_demanding_child(?Child), which suceeds if Child is one of the children with the second highest number of toys in the wishlist.
+% You cannot define recursive predicates in this exercise
+
+%A | "member(X,A),member(X,B)." Succeeds if there's any value X that is both in A and B, the negation of this is "A and B have no common values" 
+
+
+second_most_demanding_child(Child):-
+    child(Child,List,_),
+    length(List,Len),
+    most_demanding_child(ChildMax),
+    child(ChildMax,LMax,_),
+    length(LMax,Max),
+    Len<Max,
+    \+((
+        child(_,List2,_),
+        length(List2,Len2),
+        Len2\=Max,
+        Len2>Len
+    )).
+
+most_demanding_child(Child):-
+    child(Child,List,_),
+    length(List,Len),
+    \+((
+        child(_,List2,_),
+        length(List2,Len2),
+        Len2>Len
+    )).
+
+% DAY 10 | Implement set_toy_price(+Toy,+Price), which updates the knowledge base with the new Price for Toy.
+% If the toy does not exist, then the predicate should fail.
+
+%B | 2 is false, rules can be added using assert, e.g: assert(( father(X,Y):- male(X), parent(X,Y) ))
+
+set_toy_price(Toy,Price):-
+    toy(Toy,P),
+    retract( toy(Toy,P)),
+    assertz( toy(Toy,Price)).
+
+
+% DAY 11 | Implement print_santa_list(?Month), which prints the names of all the children, followed by whether they were naughty or not in month Month, in separate lines.
+% The children must be printed in the order they appear in the knowledge base.
+% The predicate must always succeed exaclty once.
+
+%E
+
+print_santa_list(Month):-
+    santa_list(Month,L),
+    write('Month: '),
+    write(Month),
+    nl,
+    print_santa_list_rec(L).
+
+print_santa_list_rec([]).
+print_santa_list_rec([Child-NiceOrNaughty|T]):-
+    format('~w was ~w\n',[Child,NiceOrNaughty]),
+    print_santa_list_rec(T).
+
+% DAY 12 |
+
+%Implement update_naughty_list(+Month,+Child,+WasNaughty), which updates Santa's naughty list on the knowledge base for a given month and child by changing the indication of whether they were naughty or not.
+%You cannot define recursive predicates in this exercise!
+
+%C | The predicate succeeds if the list has no consecutive elements in decreasing order, which means all elements are in increasing order (aka, sorted)
+
+update_naughty_list(Month,Child,nice):-
+    santa_list(Month,L),
+    append(S,[Child-_|T],L),!,
+    append(S,[Child-nice|T],New),
+    retract(santa_list(Month,L)),
+    assertz(santa_list(Month,New)).
+update_naughty_list(Month,Child,naughty):-
+    santa_list(Month,L),
+    append(S,[Child-_|T],L),!,
+    append(S,[Child-naughty|T],New),
+    retract(santa_list(Month,L)),
+    assertz(santa_list(Month,New)).
