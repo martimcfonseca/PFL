@@ -114,3 +114,39 @@ most_expensive_toy(Toy):-
         toy(_,P1),
         P1>P
     )).
+
+% DAY 6 | Implement common_toys(?Child1,?Child2,?Toys), which succeeds if Toys is a list of all the toys common in the wishlists of Child1 and Child2.
+% Any order of the Toys list will be accepted, but it cannot contain duplicates.
+
+% A | the cut is red, since the last predicate will never be executed
+% C? | predY will fail if the lists have different length, I am not sure if this is what "works with lists of any length" means
+
+commontoys(Child1,Child2,Toys):-
+    child(Child1,T1,),
+    child(Child2,T2,_),
+    common_toys_acc(T1,T2,[],Toys).
+
+common_toysacc([],,Acc,Acc).
+common_toys_acc([H|T],List2,Acc,Toys):-
+    member(H,List2),
+    common_toys_acc(T,List2,[H|Acc],Toys).
+common_toys_acc([H|T],List2,Acc,Toys):-
+    +member(H,List2),
+    common_toys_acc(T,List2,Acc,Toys).
+
+% DAY 7 | Implement was_naughty_twice(+Child), which succeeds if Child was naughty in at least two different months.
+% Note that the predicate should only succeed at most once!
+
+%E | the cut is green and it does not do anything, so it doesn't improve the temporal performance
+
+was_naughty_twice(Child):-
+    was_naughty_twice_rec(Child,[],0),
+    !.
+
+was_naughty_twicerec(,_,2).
+was_naughty_twice_rec(Child,Months,Acc):-
+    santa_list(M,L),
+    +member(M,Months),
+    member(Child-naughty,L),
+    Acc1 is Acc+1,
+    was_naughty_twice_rec(Child,[M|Months],Acc1).
